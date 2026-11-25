@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Mandala</title>
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#02020a;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hint{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));text-align:center;font:12px system-ui,sans-serif;color:#fff6;letter-spacing:.08em;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Chạm để chuyển cảnh</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,S,D=Math.min(devicePixelRatio||1,2),off=0;
+function rs(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;S=Math.min(W,H)/2*.96}
+addEventListener('resize',rs);rs();
+const TAU=Math.PI*2,CY=30,cl=v=>Math.max(0,Math.min(1,v)),sm=v=>{v=cl(v);return v*v*(3-2*v)};
+const hs=i=>Math.abs(Math.sin(i*127.1+311.7)*43758.5)%1;
+const SP=Array.from({length:90},(_,i)=>({a:hs(i)*TAU,r:hs(i+9)*1.05,s:hs(i+3)*2+.5,p:hs(i+5)*TAU}));
+c.addEventListener('pointerdown',()=>{off+=CY/3-((performance.now()/1000+off)%(CY/3))});
+
+function petals(n,R,wd,m,rot,h,s,l,a,lw){
+  if(a<.01||R<1)return;
+  x.strokeStyle=`hsla(${h},${s}%,${l}%,${a})`;x.lineWidth=lw;x.beginPath();
+  for(let i=0;i<n;i++){
+    x.save();x.rotate(rot+i*TAU/n);
+    for(let k=0;k<=m;k++){
+      const q=(k/m*2-1)*wd;
+      x.moveTo(0,0);
+      x.bezierCurveTo(q*R*.9,-R*.35,q*R*.65,-R*.78,0,-R);
+    }
+    x.restore();
+  }
+  x.stroke();
+}
+function glow(r,col,a){
+  if(a<.01)return;
+  const g=x.createRadialGradient(0,0,0,0,0,r);
+  g.addColorStop(0,`hsla(${col},100%,98%,${a})`);
+  g.addColorStop(.25,`hsla(${col},100%,75%,${a*.6})`);
+  g.addColorStop(1,`hsla(${col},100%,50%,0)`);
+  x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,TAU);x.fill();
+}
+function frame(){
+  const t=performance.now()/1000+off,u=(t%CY)/CY*3;
+  const w=[0,1,2].map(i=>{const d=Math.abs(u-i),dd=Math.min(d,3-d);return sm((.85-dd)/.5)});
+  x.setTransform(D,0,0,D,0,0);x.globalCompositeOperation='source-over';
+  x.fillStyle='#02020a';x.fillRect(0,0,W,H);
+  x.translate(W/2,H/2);x.globalCompositeOperation='lighter';
+  const br=1+.03*Math.sin(t*1.3);
+
+  // Scene A: cyan strands + small flower
+  let g=w[0];
+  if(g>.01){
+    const gg=Math.sqrt(g);
+    petals(8,.34*S*gg*br,.6,10,t*.2,190,100,62,.85*g,1.2);
+    petals(8,.24*S*gg*br,.5,8,-t*.15+.4,175,100,70,.8*g,1);
+    x.strokeStyle=`hsla(195,100%,65%,${.55*g})`;x.lineWidth=.8;x.beginPath();
+    const N=120;
+    for(let i=0;i<N;i++){
+      const a=i/N*TAU+t*.05,L=S*(.4+.6*hs(i))*gg*(1+.04*Math.sin(t*1.5+i)),sw=.25*Math.sin(t*.6+i*.7);
+      x.moveTo(Math.cos(a)*S*.18,Math.sin(a)*S*.18);
+      x.quadraticCurveTo(Math.cos(a+sw)*L*.6,Math.sin(a+sw)*L*.6,Math.cos(a+sw*1.6)*L,Math.sin(a+sw*1.6)*L);
+    }
+    x.stroke();
+    x.fillStyle=`hsla(190,100%,85%,${.9*g})`;
+    for(let i=0;i<N;i++){
+      const a=i/N*TAU+t*.05,L=S*(.4+.6*hs(i))*gg*(1+.04*Math.sin(t*1.5+i)),sw=.25*Math.sin(t*.6+i*.7);
+      x.beginPath();x.arc(Math.cos(a+sw*1.6)*L,Math.sin(a+sw*1.6)*L,1.6,0,TAU);x.fill();
+    }
+    glow(.12*S,190,.5*g);
+  }
+  // Scene B: purple mandala
+  g=w[1];
+  if(g>.01){
+    const gg=Math.sqrt(g);
+    petals(12,.98*S*gg*br,.5,14,t*.08,185,80,58,.55*g,1);
+    petals(10,.80*S*gg*br,.5,14,-t*.1,285,80,62,.75*g,1);
+    petals(8,.58*S*gg*br,.55,12,t*.12,300,90,66,.85*g,1);
+    petals(8,.34*S*gg*br,.6,10,-t*.2,320,90,72,.85*g,1);
+    glow(.1*S,310,.9*g);
+  }
+  // Scene C: pink radiant mandala
+  g=w[2];
+  if(g>.01){
+    const gg=Math.sqrt(g);
+    petals(12,.97*S*gg*br,.6,14,t*.05,195,90,60,.45*g,.9);
+    petals(12,.86*S*gg*br,.55,16,-t*.06,335,90,62,.8*g,1);
+    petals(8,.6*S*gg*br,.5,14,t*.1,285,70,74,.75*g,1);
+    petals(8,.36*S*gg*br,.5,10,-t*.14,45,80,80,.7*g,1);
+    x.strokeStyle=`hsla(185,90%,65%,${.5*g})`;x.lineWidth=1;
+    x.beginPath();x.arc(0,0,.82*S*gg,0,TAU);x.stroke();
+    for(let i=0;i<8;i++){
+      const a=i/8*TAU+t*.12,px=Math.cos(a)*.82*S*gg,py=Math.sin(a)*.82*S*gg;
+      x.save();x.translate(px,py);glow(.045*S,190,.9*g);x.restore();
+    }
+    glow(.3*S*(1+.12*Math.sin(t*2)),40,.95*g);
+  }
+  // Sparkles
+  x.fillStyle='#fff';
+  for(const p of SP){
+    const a=p.a+t*.03*p.s,r=p.r*S*(.9+.1*Math.sin(t*.5+p.p));
+    x.globalAlpha=.25+.55*Math.abs(Math.sin(t*p.s+p.p));
+    x.beginPath();x.arc(Math.cos(a)*r,Math.sin(a)*r,1.2,0,TAU);x.fill();
+  }
+  x.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
